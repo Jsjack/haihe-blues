@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="zh-CN" data-resolution="landscape">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b1d30">
+  <title>海河蓝调 · 三维街景</title>
+  <style>
+    *{box-sizing:border-box}html,body{width:100%;height:100%;margin:0;background:#08131e;color:#f9f0dd}
+    body{display:grid;place-items:center;font-family:system-ui,sans-serif}
+    #film{position:relative;width:min(100vw,177.777778vh);aspect-ratio:16/9;overflow:hidden}
+    canvas{display:block;width:100%;height:100%}#message{position:absolute;inset:auto 5% 10%;text-align:center;line-height:1.6}
+    #transport{position:fixed;z-index:2;bottom:max(18px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);
+      padding:9px 14px;display:flex;align-items:center;gap:12px;background:rgba(8,20,32,.90);color:#fff5e5;
+      border:1px solid #788289;border-radius:9px;opacity:0;font-size:13px;white-space:nowrap}
+    #transport.active,#transport:focus-within,#transport:hover{opacity:1}
+    #transport button{background:transparent;color:inherit;border:0;cursor:pointer;padding:4px;font:inherit}
+    #transport input{width:clamp(72px,21vw,280px);accent-color:#efbc82}
+    #transport output{font-variant-numeric:tabular-nums}
+    #transport :focus-visible{outline:2px solid #ffe0ad;outline-offset:2px}
+  </style>
+</head>
+<body>
+  <main id="film" data-composition-id="haihe" data-start="0" data-duration="10" data-width="1920" data-height="1080">
+    <canvas id="view" class="clip" width="1920" height="1080" data-start="0" data-duration="10" data-track-index="0" aria-label="蓝调时刻，从海河全景向津湾广场推进的三维街景动画"></canvas>
+    <div id="message" role="status"></div>
+  </main>
+  <script src="assets/three.min.js"></script>
+  <script src="assets/gsap.js"></script>
+  <script src="assets/landmark-maps.js"></script>
+  <script src="assets/sports-car.js"></script>
+  <script src="geometry.js"></script>
+  <script src="materials.js"></script>
+  <script src="towers.js"></script>
+  <script src="waterfront.js"></script>
+  <script src="arcades.js"></script>
+  <script src="sports-car.js"></script>
+  <script src="city-life.js"></script>
+  <script src="lighting.js"></script>
+  <script src="cinematography.js"></script>
+  <script>
+    window.__timelines=window.__timelines||{};
+    const shot={get seconds(){return harborFilm.state.time;},set seconds(t){harborFilm.draw(Number(t));}};
+    const timeline=gsap.timeline({paused:true});
+    timeline.fromTo(shot,{seconds:0},{seconds:10,duration:10,ease:"none",immediateRender:false},0);
+    window.__timelines.haihe=timeline;
+    const standalone=Boolean(window.HARBOR_STANDALONE)&&!window.HARBOR_CAPTURE;
+    harborFilm.ready.then(()=>{
+      if(!standalone)return;
+      const bar=document.createElement('div');bar.id='transport';bar.setAttribute('role','group');bar.setAttribute('aria-label','播放控制');
+      bar.innerHTML='<button type="button" id="toggle">暂停</button><input aria-label="播放进度" type="range" min="0" max="10" step="0.01" value="0"><output>0.0 / 10 秒</output><button type="button" id="full">全屏</button>';
+      document.body.appendChild(bar);
+      const toggle=bar.querySelector('#toggle'),slider=bar.querySelector('input'),counter=bar.querySelector('output');
+      let hideDelay;
+      function show(){bar.classList.add('active');clearTimeout(hideDelay);if(!timeline.paused()&&timeline.time()<9.99)hideDelay=setTimeout(()=>bar.classList.remove('active'),1500);}
+      function display(){const t=timeline.time();slider.value=t;counter.value=t.toFixed(1)+' / 10 秒';toggle.textContent=t>=9.99?'重播':timeline.paused()?'播放':'暂停';}
+      function togglePlay(){if(timeline.time()>=9.99)timeline.restart();else if(timeline.paused())timeline.play();else timeline.pause();display();show();}
+      toggle.addEventListener('click',togglePlay);document.querySelector('canvas').addEventListener('click',togglePlay);
+      slider.addEventListener('input',()=>{timeline.pause().time(Number(slider.value),false);display();show();});
+      bar.querySelector('#full').addEventListener('click',async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();}catch{}});
+      document.addEventListener('fullscreenchange',()=>{bar.querySelector('#full').textContent=document.fullscreenElement?'退出全屏':'全屏';});
+      document.addEventListener('pointermove',show,{passive:true});
+      document.addEventListener('keydown',e=>{if(e.code==='Space'&&e.target.tagName!=='BUTTON'&&e.target.tagName!=='INPUT'){e.preventDefault();togglePlay();}});
+      function resizePlayer(){const b=document.getElementById('film').getBoundingClientRect();const w=Math.max(2,Math.min(1920,Math.round(b.width*Math.min(devicePixelRatio,1.5))));harborFilm.resize(w,Math.round(w*9/16));}
+      window.addEventListener('resize',resizePlayer);resizePlayer();
+      timeline.eventCallback('onUpdate',display);timeline.eventCallback('onComplete',()=>{display();show();});
+      timeline.play(0);
+    }).catch(err=>{document.getElementById('message').textContent='三维场景未能启动。请使用支持 WebGL 2 的浏览器，或直接播放随附的 MP4。';console.error(err);});
+  </script>
+</body>
+</html>

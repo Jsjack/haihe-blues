@@ -1,0 +1,19 @@
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# 渲染成片（体积过大，不纳入版本库；如需分发请走 Release 附件）
+*.mp4
+
+# 构建工具缓存
+.hyperframes/
+**/.hyperframes/
+
+# 依赖与日志
+node_modules/
+npm-debug.log*
+yarn-error.log*
+.dist/
+__pycache__/
+*.pyc
